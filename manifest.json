@@ -1,0 +1,21 @@
+{
+  "name": "NUMERIA Exam Journey",
+  "short_name": "NUMERIA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f8fc",
+  "theme_color": "#0f5cb8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://instasize.com/api/image/04006a1243bb22988c47753b913572fa634765e68b3e658dbbcecfb03d8024fa.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://instasize.com/api/image/04006a1243bb22988c47753b913572fa634765e68b3e658dbbcecfb03d8024fa.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

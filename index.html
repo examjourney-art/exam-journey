@@ -943,7 +943,7 @@
       <div id="dgPanel_token" class="card">
         <div class="row" style="margin-bottom:10px;">
           <h2 style="margin:0;">Kelola Token Siswa (H-3)</h2>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn blue" onclick="muatTokenGuru()">Muat Token</button><button type="button" class="btn green" onclick="cetakTokenGuru()">Cetak Token</button></div>
+          <button type="button" class="btn blue" onclick="muatTokenGuru()">Muat Token</button>
         </div>
         <div class="form-2col">
           <div>
@@ -1403,7 +1403,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
     }
 
     function kembaliSetelahHasil() {
-      if (SESSION.siswa) { setView('viewDashSiswa'); muatDashboardSiswaBundle_(); }
+      if (SESSION.siswa) { setView('viewDashSiswa'); muatStatusPaketSelesai(); muatProgresBelajarBaru(); muatPapanJadwalSiswa(); }
       else setView('viewLanding');
     }
     function resetFormLoginGuru() {
@@ -1482,6 +1482,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
         nama: id.nama || '',
         absen: id.absen || '',
         kelas: id.kelas || '',
+        sessionToken: id.sessionToken || (SESSION.siswa && SESSION.siswa.sessionToken) || '',
         sisaDetik: STATE.sisaDetik || 0,
         pindahTab: STATE.pindahTab || 0
       };
@@ -1597,7 +1598,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
         DASH_STATE.mapelAktif = ''; DASH_STATE.paketAktif = 0;
         document.getElementById('wrapPilihPaket').classList.add('hidden');
         ['MTK_TKA','BI_TKA'].forEach(function(m){ document.getElementById('btnMapel_'+m).classList.remove('active'); });
-        setView('viewDashSiswa'); muatDashboardSiswaBundle_();
+        setView('viewDashSiswa'); muatStatusPaketSelesai(); muatPapanJadwalSiswa(); muatProgresBelajarBaru();
       }).withFailureHandler(function(err){
         if (btn) { btn.disabled = false; btn.textContent = 'Masuk sebagai Siswa'; }
         alert(err.message || err);
@@ -1641,7 +1642,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       google.script.run.withSuccessHandler(function(soalList) {
         if (btn) { btn.disabled = false; btn.textContent = 'MULAI'; }
         STATE.soal = soalList; STATE.ans = {}; STATE.ragu = {}; STATE.idx = 0; STATE.sumberUjian = 'LATIHAN';
-        STATE.identitas = { idSekolah: SESSION.siswa.idSekolah, idSiswa: SESSION.siswa.idSiswa, nama: SESSION.siswa.namaSiswa, absen: SESSION.siswa.noAbsen, kelas: SESSION.siswa.kelas, mapel: mapel, paket: paket };
+        STATE.identitas = { idSekolah: SESSION.siswa.idSekolah, idSiswa: SESSION.siswa.idSiswa, nama: SESSION.siswa.namaSiswa, absen: SESSION.siswa.noAbsen, kelas: SESSION.siswa.kelas, mapel: mapel, paket: paket, sessionToken: SESSION.siswa.sessionToken };
         STATE.mode = mode; STATE.durasiMenit = durasi; STATE.sisaDetik = 0; STATE.startTime = Date.now(); STATE.submitting = false;
         resetStateAutosave_();
         pulihkanAutosave_();
@@ -1652,7 +1653,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       }).withFailureHandler(function(err){
         if (btn) { btn.disabled = (DASH_STATE.paketAktif === 0); btn.textContent = 'MULAI'; }
         alert(err.message || err);
-      }).getSoalLatihan(mapel, paket);
+      }).getSoalLatihan(mapel, paket, SESSION.siswa.idSekolah, SESSION.siswa.idSiswa, SESSION.siswa.sessionToken);
     }
 
     function renderTabelJadwalSiswa_(rows) {
@@ -1692,7 +1693,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
         .withFailureHandler(function(err) {
           document.getElementById('tbodyJadwalSiswa').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--err);">' + escapeHtml(err.message || err) + '</td></tr>';
         })
-        .getDashboardSiswaBundle(SESSION.siswa.idSekolah, SESSION.siswa.idSiswa, SESSION.siswa.kelas);
+        .getDashboardSiswaBundle(SESSION.siswa.idSekolah, SESSION.siswa.idSiswa, SESSION.siswa.kelas, SESSION.siswa.sessionToken);
     }
 
     function klikIkutiUjianByIdx(idx) {
@@ -1708,7 +1709,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
     function klikIkutiUjian(jenis, kodeUjian) {
       if (!SESSION.siswa) return;
       google.script.run.withSuccessHandler(function(res){ alert(res.pesan || 'Pendaftaran berhasil! Token dikirim ke Dashboard Guru.'); muatPapanJadwalSiswa(); }).withFailureHandler(function(err){ alert(err.message||err); })
-        .daftarIkutiUjian({ idSekolah: SESSION.siswa.idSekolah, idSiswa: SESSION.siswa.idSiswa, kelas: SESSION.siswa.kelas, jenisUjian: jenis, kodeUjian: kodeUjian });
+        .daftarIkutiUjian({ idSekolah: SESSION.siswa.idSekolah, idSiswa: SESSION.siswa.idSiswa, kelas: SESSION.siswa.kelas, jenisUjian: jenis, kodeUjian: kodeUjian, sessionToken: SESSION.siswa.sessionToken });
     }
     function bukaModalMasuk(jenis, kodeUjian, namaUjian, mode, durasiMenit) {
       DASH_STATE.jadwalTerpilih = { jenis: jenis, kodeUjian: kodeUjian, namaUjian: namaUjian, mode: mode, durasiMenit: durasiMenit };
@@ -1746,12 +1747,12 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       };
       if (j.jenis === 'UJIAN_REGULER') {
         google.script.run.withSuccessHandler(function(res){
-          onStart(res, 'REGULER', { idSekolah: idSekolah, idSiswa: idSiswa, nama: SESSION.siswa.namaSiswa, absen: SESSION.siswa.noAbsen, kelas: SESSION.siswa.kelas, jenisUjian: 'UJIAN_REGULER', idUjian: res.idUjian, mapel: res.mapel, tampilkanNilai: res.tampilkanNilai }, res.judul + ' (' + res.mode.toUpperCase() + ')', res.mode, res.durasiMenit || 75);
-        }).withFailureHandler(function(err){ resetBtn(); alert(err.message||err); }).getSoalReguler({ idSekolah: idSekolah, idSiswa: idSiswa, kelas: SESSION.siswa.kelas, idUjian: j.kodeUjian, token: token });
+          onStart(res, 'REGULER', { idSekolah: idSekolah, idSiswa: idSiswa, nama: SESSION.siswa.namaSiswa, absen: SESSION.siswa.noAbsen, kelas: SESSION.siswa.kelas, jenisUjian: 'UJIAN_REGULER', idUjian: res.idUjian, mapel: res.mapel, tampilkanNilai: res.tampilkanNilai, sessionToken: SESSION.siswa.sessionToken }, res.judul + ' (' + res.mode.toUpperCase() + ')', res.mode, res.durasiMenit || 75);
+        }).withFailureHandler(function(err){ resetBtn(); alert(err.message||err); }).getSoalReguler({ idSekolah: idSekolah, idSiswa: idSiswa, kelas: SESSION.siswa.kelas, idUjian: j.kodeUjian, token: token, sessionToken: SESSION.siswa.sessionToken });
       } else {
         google.script.run.withSuccessHandler(function(res){
-          onStart(res, 'EVENT', { idSekolah: idSekolah, namaLembaga: SESSION.siswa.namaSekolah || idSekolah, idSiswa: idSiswa, nama: SESSION.siswa.namaSiswa, absen: SESSION.siswa.noAbsen, kelas: SESSION.siswa.kelas, jenisUjian: j.jenis, kodeEvent: res.kodeEvent, mapel: res.namaEvent, paket: 0 }, res.namaEvent + ' (UJIAN)', 'ujian', res.durasiMenit || 75);
-        }).withFailureHandler(function(err){ resetBtn(); alert(err.message||err); }).getSoalEvent({ idSekolah: idSekolah, idSiswa: idSiswa, kelas: SESSION.siswa.kelas, jenisUjian: j.jenis, kodeEvent: j.kodeUjian, token: token });
+          onStart(res, 'EVENT', { idSekolah: idSekolah, namaLembaga: SESSION.siswa.namaSekolah || idSekolah, idSiswa: idSiswa, nama: SESSION.siswa.namaSiswa, absen: SESSION.siswa.noAbsen, kelas: SESSION.siswa.kelas, jenisUjian: j.jenis, kodeEvent: res.kodeEvent, mapel: res.namaEvent, paket: 0, sessionToken: SESSION.siswa.sessionToken }, res.namaEvent + ' (UJIAN)', 'ujian', res.durasiMenit || 75);
+        }).withFailureHandler(function(err){ resetBtn(); alert(err.message||err); }).getSoalEvent({ idSekolah: idSekolah, idSiswa: idSiswa, kelas: SESSION.siswa.kelas, jenisUjian: j.jenis, kodeEvent: j.kodeUjian, token: token, sessionToken: SESSION.siswa.sessionToken });
       }
     }
 
@@ -1907,16 +1908,6 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       }).join('');
       document.getElementById('progressText').textContent = 'Terjawab: ' + done + ' / ' + STATE.soal.length;
     }
-    function normalisasiUrlGambarSoal_(value) {
-      var s = String(value == null ? '' : value).trim();
-      if (!s) return '';
-      s = s.replace(/^<u>([\s\S]*)<\/u>$/i, '$1').trim();
-      var md = s.match(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/i);
-      if (md) s = md[1];
-      s = s.replace(/^['"]|['"]$/g, '').trim();
-      return /^https?:\/\/\S+$/i.test(s) ? s : '';
-    }
-
     function renderIsiOpsi(t) {
       return String(t||'').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean).map(function(s){
         return /^https?:\/\/\S+$/i.test(s) ? '<img src="'+escapeHtml(s)+'" alt="Opsi" style="max-width:220px;max-height:140px;border-radius:8px;display:block;margin-top:4px;">' : '<span>'+escapeHtml(s)+'</span>';
@@ -1930,14 +1921,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       document.getElementById('qBadgeLevel').textContent = q.level && q.level !== '-' ? 'Level: ' + q.level : '';
       document.getElementById('chkRagu').checked = !!STATE.ragu[q.n];
       document.getElementById('qText').textContent = q.text;
-      // Gambar utama: normalisasi URL dan tampilkan pesan jika gagal dimuat.
-      var imgUrl = normalisasiUrlGambarSoal_(q.img);
-      var imgWrap = document.getElementById('qImgWrap');
-      if (imgUrl) {
-        imgWrap.innerHTML = '<div class="soal-img-status muted" role="status">Memuat gambar soal...</div><img class="stim" src="'+escapeHtml(imgUrl)+'" alt="Gambar soal" referrerpolicy="no-referrer" loading="eager" onload="var s=this.previousElementSibling;if(s)s.remove();" onerror="this.style.display=\'none\';var s=this.previousElementSibling;if(s){s.textContent=\'Gambar soal gagal dimuat. Periksa URL gambar pada spreadsheet.\';s.style.color=\'#b45309\';}">';
-      } else {
-        imgWrap.innerHTML = '';
-      }
+      document.getElementById('qImgWrap').innerHTML = (q.img && /^https?:\/\//i.test(q.img)) ? '<img class="stim" src="'+escapeHtml(q.img)+'" alt="Gambar soal" onerror="this.style.display=\'none\'">' : '';
       var optWrap = document.getElementById('qOptions'), curAns = String(STATE.ans[q.n] || '');
       if (q.type === 'PG') {
         optWrap.innerHTML = q.opts.map(function(o){ return '<button type="button" class="opt'+(curAns===o.key?' sel':'')+'" onclick="pilihPG(\''+o.key+'\')"><span class="tka-radio"></span><span>'+renderIsiOpsi(o.text)+'</span></button>'; }).join('');
@@ -2002,6 +1986,9 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       stopTimer();
 
       var durasi = Math.floor((Date.now() - STATE.startTime) / 1000);
+      if (!STATE.requestId) {
+        STATE.requestId = 'NUMERIA_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+      }
       var cleanAns = {};
       STATE.soal.forEach(function(q){ if (STATE.ans[q.n]) cleanAns[q.n] = String(STATE.ans[q.n]); });
 
@@ -2012,6 +1999,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
         nonaktifkanLockScreen();
         STATE.soal = [];
         STATE.sisaDetik = 0;
+        STATE.requestId = '';
         tampilkanHasil(res, durasi);
       };
 
@@ -2032,11 +2020,11 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       try {
         var runner = google.script.run.withSuccessHandler(onDone).withFailureHandler(onErr);
         if (STATE.sumberUjian === 'LATIHAN') {
-          runner.submitHasilLatihan({ idSekolah: STATE.identitas.idSekolah, idSiswa: STATE.identitas.idSiswa, nama: STATE.identitas.nama, absen: STATE.identitas.absen, kelas: STATE.identitas.kelas, mapel: STATE.identitas.mapel, paket: STATE.identitas.paket, mode: STATE.mode, durasi: durasi, ans: cleanAns, soalIds: STATE.soal.map(function(q){ return q.n; }) });
+          runner.submitHasilLatihan({ idSekolah: STATE.identitas.idSekolah, idSiswa: STATE.identitas.idSiswa, nama: STATE.identitas.nama, absen: STATE.identitas.absen, kelas: STATE.identitas.kelas, mapel: STATE.identitas.mapel, paket: STATE.identitas.paket, mode: STATE.mode, durasi: durasi, ans: cleanAns, soalIds: STATE.soal.map(function(q){ return q.n; }), sessionToken: STATE.identitas.sessionToken || SESSION.siswa.sessionToken, requestId: STATE.requestId });
         } else if (STATE.sumberUjian === 'EVENT') {
-          runner.submitHasilEvent({ jenisUjian: STATE.identitas.jenisUjian, kodeEvent: STATE.identitas.kodeEvent, idSekolah: STATE.identitas.idSekolah, namaLembaga: STATE.identitas.namaLembaga || (SESSION.siswa ? SESSION.siswa.namaSekolah : STATE.identitas.idSekolah), idSiswa: STATE.identitas.idSiswa, nama: STATE.identitas.nama, absen: STATE.identitas.absen, kelas: STATE.identitas.kelas, durasi: durasi, pindahTab: STATE.pindahTab, ans: cleanAns });
+          runner.submitHasilEvent({ jenisUjian: STATE.identitas.jenisUjian, kodeEvent: STATE.identitas.kodeEvent, idSekolah: STATE.identitas.idSekolah, namaLembaga: STATE.identitas.namaLembaga || (SESSION.siswa ? SESSION.siswa.namaSekolah : STATE.identitas.idSekolah), idSiswa: STATE.identitas.idSiswa, nama: STATE.identitas.nama, absen: STATE.identitas.absen, kelas: STATE.identitas.kelas, durasi: durasi, pindahTab: STATE.pindahTab, ans: cleanAns, sessionToken: STATE.identitas.sessionToken || SESSION.siswa.sessionToken, requestId: STATE.requestId });
         } else {
-          runner.submitHasilReguler({ idSekolah: STATE.identitas.idSekolah, idUjian: STATE.identitas.idUjian, idSiswa: STATE.identitas.idSiswa, nama: STATE.identitas.nama, absen: STATE.identitas.absen, kelas: STATE.identitas.kelas, mapel: STATE.identitas.mapel, mode: STATE.mode, tampilkanNilai: STATE.identitas.tampilkanNilai, durasi: durasi, pindahTab: STATE.pindahTab, ans: cleanAns });
+          runner.submitHasilReguler({ idSekolah: STATE.identitas.idSekolah, idUjian: STATE.identitas.idUjian, idSiswa: STATE.identitas.idSiswa, nama: STATE.identitas.nama, absen: STATE.identitas.absen, kelas: STATE.identitas.kelas, mapel: STATE.identitas.mapel, mode: STATE.mode, tampilkanNilai: STATE.identitas.tampilkanNilai, durasi: durasi, pindahTab: STATE.pindahTab, ans: cleanAns, sessionToken: STATE.identitas.sessionToken || SESSION.siswa.sessionToken, requestId: STATE.requestId });
         }
       } catch (e) {
         onErr(e);
@@ -2094,39 +2082,16 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       else if (t==='soalreg') muatDaftarRegulerUntukSoal(targetIdUjian);
     }
 
-    var TOKEN_GURU_ALL_ = [];
     function muatTokenGuru() {
       if (!SESSION.guru) return;
       var body = document.getElementById('dgTokenBody');
       body.innerHTML = '<tr><td colspan="6" style="text-align:center;" class="muted">Memuat data token...</td></tr>';
       google.script.run.withSuccessHandler(function(rows){
-        TOKEN_GURU_ALL_ = Array.isArray(rows) ? rows : [];
-        if (!TOKEN_GURU_ALL_.length) { body.innerHTML = '<tr><td colspan="6" style="text-align:center;" class="muted">Belum ada token.</td></tr>'; return; }
-        rows = TOKEN_GURU_ALL_;
+        if (!rows||!rows.length) { body.innerHTML = '<tr><td colspan="6" style="text-align:center;" class="muted">Belum ada token.</td></tr>'; return; }
         body.innerHTML = rows.map(function(r){ return '<tr><td><strong>'+escapeHtml(r.idSiswa)+'</strong></td><td>'+escapeHtml(r.kelas)+'</td><td>'+escapeHtml(r.jenisUjian)+'</td><td>'+escapeHtml(r.kodeUjian)+'</td><td><span class="token-box">'+escapeHtml(r.token)+'</span></td><td><span class="badge">'+escapeHtml(r.status)+'</span></td></tr>'; }).join('');
       }).withFailureHandler(function(err){ body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--err);">'+escapeHtml(err.message||err)+'</td></tr>'; })
         .getDaftarTokenGuru(SESSION.guru.idSekolah, document.getElementById('dgFltJenisToken').value, document.getElementById('dgFltKodeToken').value.trim(), SESSION.guru.sessionToken);
     }
-    function cetakTokenGuru() {
-      if (!SESSION.guru) { alert('Silakan login sebagai guru terlebih dahulu.'); return; }
-      var rows = Array.isArray(TOKEN_GURU_ALL_) ? TOKEN_GURU_ALL_ : [];
-      if (!rows.length) {
-        alert('Belum ada data token untuk dicetak. Klik Muat Token terlebih dahulu.');
-        return;
-      }
-      var sekolah = escapeHtml(SESSION.guru.namaSekolah || SESSION.guru.idSekolah || 'Sekolah');
-      var htmlCetak = '<!doctype html><html><head><meta charset="utf-8"><title>Daftar Token NUMERIA</title>' +
-        '<style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h2,p{text-align:center;margin:4px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #777;padding:8px;text-align:left;font-size:12px}th{background:#eee}.token{font-weight:bold;font-size:15px;letter-spacing:1px}@media print{button{display:none}}</style>' +
-        '</head><body><h2>DAFTAR TOKEN UJIAN NUMERIA</h2><p>' + sekolah + '</p><p>Dicetak: ' + new Date().toLocaleString('id-ID') + '</p>' +
-        '<table><thead><tr><th>No.</th><th>ID Siswa</th><th>Kelas</th><th>Jenis Ujian</th><th>Kode Ujian</th><th>Token</th><th>Status</th></tr></thead><tbody>' +
-        rows.map(function(r,i){ return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(r.idSiswa||'')+'</td><td>'+escapeHtml(r.kelas||'')+'</td><td>'+escapeHtml(r.jenisUjian||'')+'</td><td>'+escapeHtml(r.kodeUjian||'')+'</td><td class="token">'+escapeHtml(r.token||'')+'</td><td>'+escapeHtml(r.status||'')+'</td></tr>'; }).join('') +
-        '</tbody></table></body></html>';
-      var w = window.open('', '_blank');
-      if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak token.'); return; }
-      w.onload = function(){ w.focus(); w.print(); };
-      w.document.open(); w.document.write(htmlCetak); w.document.close();
-    }
-
     function muatDataSiswaGuru() {
       if (!SESSION.guru) return;
       google.script.run.withSuccessHandler(function(r){ SISWA_GURU_ALL_ = r || []; renderDataSiswaGuru(); }).withFailureHandler(function(e){ document.getElementById('dgSiswaBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--err);">'+escapeHtml(e.message||e)+'</td></tr>'; }).getDaftarSiswaGuru(SESSION.guru.idSekolah, SESSION.guru.sessionToken);
@@ -2717,7 +2682,7 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       else { msgEl.style.color = '#16a34a'; msgEl.textContent = 'Password cocok.'; p2El.style.borderColor = '#16a34a'; }
     }
     function escapeJsAttr_(s) {
-      return String(s == null ? '' : s).replace(/\\/g, '\\\').replace(/'/g, "\'");
+      return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
     function muatStatusPaketSelesai() { muatDashboardSiswaBundle_(); }
     function muatProgresBelajarBaru() { muatDashboardSiswaBundle_(); }

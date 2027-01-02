@@ -943,7 +943,7 @@
       <div id="dgPanel_token" class="card">
         <div class="row" style="margin-bottom:10px;">
           <h2 style="margin:0;">Kelola Token Siswa (H-3)</h2>
-          <button type="button" class="btn blue" onclick="muatTokenGuru()">Muat Token</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn blue" onclick="muatTokenGuru()">Muat Token</button><button type="button" class="btn green" onclick="cetakTokenGuru()">Cetak Token</button></div>
         </div>
         <div class="form-2col">
           <div>
@@ -2094,16 +2094,39 @@ Format tag lama Ujian Reguler ([TIPE: ...], [TOPIK: ...], [LEVEL: ...], [KUNCI: 
       else if (t==='soalreg') muatDaftarRegulerUntukSoal(targetIdUjian);
     }
 
+    var TOKEN_GURU_ALL_ = [];
     function muatTokenGuru() {
       if (!SESSION.guru) return;
       var body = document.getElementById('dgTokenBody');
       body.innerHTML = '<tr><td colspan="6" style="text-align:center;" class="muted">Memuat data token...</td></tr>';
       google.script.run.withSuccessHandler(function(rows){
-        if (!rows||!rows.length) { body.innerHTML = '<tr><td colspan="6" style="text-align:center;" class="muted">Belum ada token.</td></tr>'; return; }
+        TOKEN_GURU_ALL_ = Array.isArray(rows) ? rows : [];
+        if (!TOKEN_GURU_ALL_.length) { body.innerHTML = '<tr><td colspan="6" style="text-align:center;" class="muted">Belum ada token.</td></tr>'; return; }
+        rows = TOKEN_GURU_ALL_;
         body.innerHTML = rows.map(function(r){ return '<tr><td><strong>'+escapeHtml(r.idSiswa)+'</strong></td><td>'+escapeHtml(r.kelas)+'</td><td>'+escapeHtml(r.jenisUjian)+'</td><td>'+escapeHtml(r.kodeUjian)+'</td><td><span class="token-box">'+escapeHtml(r.token)+'</span></td><td><span class="badge">'+escapeHtml(r.status)+'</span></td></tr>'; }).join('');
       }).withFailureHandler(function(err){ body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--err);">'+escapeHtml(err.message||err)+'</td></tr>'; })
         .getDaftarTokenGuru(SESSION.guru.idSekolah, document.getElementById('dgFltJenisToken').value, document.getElementById('dgFltKodeToken').value.trim(), SESSION.guru.sessionToken);
     }
+    function cetakTokenGuru() {
+      if (!SESSION.guru) { alert('Silakan login sebagai guru terlebih dahulu.'); return; }
+      var rows = Array.isArray(TOKEN_GURU_ALL_) ? TOKEN_GURU_ALL_ : [];
+      if (!rows.length) {
+        alert('Belum ada data token untuk dicetak. Klik Muat Token terlebih dahulu.');
+        return;
+      }
+      var sekolah = escapeHtml(SESSION.guru.namaSekolah || SESSION.guru.idSekolah || 'Sekolah');
+      var htmlCetak = '<!doctype html><html><head><meta charset="utf-8"><title>Daftar Token NUMERIA</title>' +
+        '<style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h2,p{text-align:center;margin:4px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #777;padding:8px;text-align:left;font-size:12px}th{background:#eee}.token{font-weight:bold;font-size:15px;letter-spacing:1px}@media print{button{display:none}}</style>' +
+        '</head><body><h2>DAFTAR TOKEN UJIAN NUMERIA</h2><p>' + sekolah + '</p><p>Dicetak: ' + new Date().toLocaleString('id-ID') + '</p>' +
+        '<table><thead><tr><th>No.</th><th>ID Siswa</th><th>Kelas</th><th>Jenis Ujian</th><th>Kode Ujian</th><th>Token</th><th>Status</th></tr></thead><tbody>' +
+        rows.map(function(r,i){ return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(r.idSiswa||'')+'</td><td>'+escapeHtml(r.kelas||'')+'</td><td>'+escapeHtml(r.jenisUjian||'')+'</td><td>'+escapeHtml(r.kodeUjian||'')+'</td><td class="token">'+escapeHtml(r.token||'')+'</td><td>'+escapeHtml(r.status||'')+'</td></tr>'; }).join('') +
+        '</tbody></table></body></html>';
+      var w = window.open('', '_blank');
+      if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak token.'); return; }
+      w.onload = function(){ w.focus(); w.print(); };
+      w.document.open(); w.document.write(htmlCetak); w.document.close();
+    }
+
     function muatDataSiswaGuru() {
       if (!SESSION.guru) return;
       google.script.run.withSuccessHandler(function(r){ SISWA_GURU_ALL_ = r || []; renderDataSiswaGuru(); }).withFailureHandler(function(e){ document.getElementById('dgSiswaBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--err);">'+escapeHtml(e.message||e)+'</td></tr>'; }).getDaftarSiswaGuru(SESSION.guru.idSekolah, SESSION.guru.sessionToken);
